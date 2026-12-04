@@ -15,7 +15,11 @@ runs:
 
     - name: Set up Android NDK
       shell: bash
-      run: sdkmanager "ndk;28.2.13676358"
+      run: |
+        SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        SM="$(command -v sdkmanager || true)"
+        [ -n "$SM" ] || SM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+        yes | "$SM" --sdk_root="$SDK" "ndk;28.2.13676358" >/dev/null
 
     - name: Make gradlew executable
       shell: bash
