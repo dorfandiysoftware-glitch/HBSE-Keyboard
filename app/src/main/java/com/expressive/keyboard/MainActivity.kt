@@ -1020,26 +1020,6 @@ internal fun AboutContent(
             })
         }
     }
-    SettingsSection("Обновления") {
-        val scope = rememberCoroutineScope()
-        var auto by remember { mutableStateOf(Updater.autoEnabled(context)) }
-        ActionItem(
-            Icons.Rounded.SystemUpdate, "Проверить обновления",
-            when {
-                Updater.checking -> tr("Проверяю…")
-                Updater.error != null -> Updater.error
-                Updater.available != null -> tr("Доступна версия {0}", Updater.available!!.version)
-                Updater.upToDate -> tr("У вас последняя версия")
-                else -> tr("Новые версии приходят с GitHub")
-            },
-            onClick = { scope.launch { Updater.check(context) } }
-        )
-        ToggleItem(Icons.Rounded.Autorenew, "Проверять при запуске", "Раз за запуск настроек, без фоновой работы", auto) { v ->
-            auto = v
-            Updater.setAuto(context, v)
-        }
-    }
-    UpdateCard()
     SettingsSection("Возможности") {
         listOf(
             Icons.Rounded.Palette to "Material You: цвета из обоев или из любого своего цвета",

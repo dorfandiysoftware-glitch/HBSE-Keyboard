@@ -584,6 +584,18 @@ internal fun FeedbackPage(settings: KeyboardSettings) {
             else Toast.makeText(context, tr("Не удалось открыть звук (нужен файл до 1 МБ)"), Toast.LENGTH_LONG).show()
         }
     }
+    var packRevision by remember { mutableIntStateOf(0) }
+    val packLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val r = withContext(Dispatchers.IO) { SoundPacks.import(context, uri) }
+            r.onSuccess { p ->
+                SoundPacks.setActive(context, p.id)
+                packRevision++
+                Toast.makeText(context, tr("Звуковой пак «{0}» установлен", p.name), Toast.LENGTH_SHORT).show()
+                HapticsEngine.previewSound(context, settings.copy(soundEnabled = true))
+            }.onFailure { Toast.makeText(context, tr("Не удалось установить пак: {0}", it.message), Toast.LENGTH_LONG).show() }
+        }
+    }
     SettingsSection("Вибрация") {
         ToggleItem(Icons.Rounded.Vibration, "Вибрация при нажатии", null, settings.hapticsEnabled) {
             KeyboardPrefs.edit(context) { putBoolean("haptics_enabled", it) }
@@ -641,6 +653,8 @@ internal fun FeedbackPage(settings: KeyboardSettings) {
                     Icons.Rounded.GraphicEq, "Звук клавиш", "Нажмите, чтобы послушать",
                     styles.map { it.id to it.title }, settings.soundStyle
                 ) { id ->
+                    SoundPacks.setActive(context, null)
+                    packRevision++
                     KeyboardPrefs.edit(context) { putString("sound_style", id) }
                     HapticsEngine.previewSound(context, settings.copy(soundStyle = id))
                 }
@@ -652,6 +666,28 @@ internal fun FeedbackPage(settings: KeyboardSettings) {
                         KeyboardPrefs.edit(context) { putFloat("sound_volume", v) }
                         HapticsEngine.previewSound(context, settings.copy(soundVolume = v))
                     }
+                )
+                val packs = remember(packRevision) { SoundPacks.list(context) }
+                val activePack = remember(packRevision) { SoundPacks.active(context) }
+                if (packs.isNotEmpty()) {
+                    ChoiceItem(
+                        Icons.Rounded.LibraryMusic, "Звуковой пак", "Формат LeanType",
+                        listOf("" to tr("Не использовать")) + packs.map { it.id to it.name },
+                        activePack.orEmpty()
+                    ) { id ->
+                        SoundPacks.setActive(context, id.ifEmpty { null })
+                        packRevision++
+                        HapticsEngine.previewSound(context, settings)
+                    }
+                    ActionItem(Icons.Rounded.DeleteOutline, "Удалить выбранный пак", null, onClick = {
+                        activePack?.let { SoundPacks.delete(context, it) }
+                        packRevision++
+                    })
+                }
+                ActionItem(
+                    Icons.Rounded.LibraryMusic, "Добавить звуковой пак (.zip)",
+                    "pack.json + аудио, как в LeanType: до 10 МБ, файлы до 500 КБ",
+                    onClick = { packLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
                 )
                 ActionItem(
                     Icons.Rounded.AudioFile,

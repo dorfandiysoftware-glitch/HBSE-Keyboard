@@ -557,7 +557,7 @@ internal fun ThemesPage(settings: KeyboardSettings, onNavigate: (SettingsPage) -
             val r = withContext(Dispatchers.IO) { PluginRepository.importFrom(context, uri) }
             r.onSuccess { p ->
                 if (p.skin != null) ThemeEditor.apply(context, p.id)
-                Toast.makeText(context, tr("Тема «{0}» установлена", tr(p.name)), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("Тема «{0}» установлена", tr(p.name)) + (if (PluginRepository.isTrusted(p)) "" else " — " + tr("нажмите «Доверять» в разделе плагинов, чтобы она заработала")), Toast.LENGTH_LONG).show()
             }.onFailure { Toast.makeText(context, tr("Ошибка: {0}", it.message), Toast.LENGTH_LONG).show() }
         }
     }

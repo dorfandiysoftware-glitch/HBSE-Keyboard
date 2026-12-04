@@ -2123,7 +2123,15 @@ class ComposeKeyboardService : InputMethodService(),
     override fun keyDown(key: KeyModel) {
         val special = key.type == KeyType.SPACE || key.type == KeyType.ENTER ||
             key.type == KeyType.BACKSPACE || key.type == KeyType.SHIFT
-        HapticsEngine.keyPress(this, inputView, settings, special)
+        val soundEvent = when (key.type) {
+            KeyType.SPACE -> "keypress.space"
+            KeyType.BACKSPACE -> "keypress.delete"
+            KeyType.ENTER -> "keypress.return"
+            KeyType.SHIFT -> "keypress.shift"
+            KeyType.MODE_SYMBOLS, KeyType.SYMBOLS_PAGE -> "keypress.symbol"
+            else -> "keypress.default"
+        }
+        HapticsEngine.keyPress(this, inputView, settings, special, soundEvent)
         if (ScriptHost.has("press") && !flags.isPassword) {
             ScriptHost.emit("press", mapOf("label" to KeyboardGeometry.nameOf(key), "type" to key.type.name.lowercase()))
         }
@@ -3262,7 +3270,8 @@ class ComposeKeyboardService : InputMethodService(),
 
     private fun syncClipboard() {
         val s = settings
-        if (s.incognito) return
+        // HBSE: в анонимном режиме буфер показывается, но только текст и только в памяти (см. ClipStore.save)
+        val incog = s.incognito
         // пароль из менеджера паролей: в историю и к модам не попадает, но один раз предлагается вставить
         // (скрытым, как в Gboard) — в том числе в поле пароля
         if (offerSecretClip()) return
@@ -3283,11 +3292,20 @@ class ComposeKeyboardService : InputMethodService(),
             // (менеджеры паролей ставят этот флаг и на старых Android — проверяем всегда)
             if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
             val stamp = if (Build.VERSION.SDK_INT >= 26) desc?.timestamp ?: 0L else 0L
-            // эту запись уже обработали (stamp 0 — старые Android: сравниваем по содержимому ниже)
-            if (stamp != 0L && stamp == lastClipStamp) return
             val item = clip.getItemAt(0)
+            // Эту запись уже видели (stamp 0 — старые Android: сравниваем по содержимому ниже).
+            // Раньше штамп считался «обработанным» даже если запись так и не попала в историю
+            // (история пуста/очищена/запись не сохранилась) — и буфер навсегда оставался пустым.
+            // Теперь пропускаем только то, что уже есть в списке или что пользователь сам убрал.
+            if (stamp != 0L && stamp == lastClipStamp) {
+                val seenText = item.uri == null && item.coerceToText(this)?.toString()?.trim().orEmpty().let { t ->
+                    t.isEmpty() || t in kb.clipboard || t in kb.pinnedClips || t == dismissedClipText
+                }
+                val seenImage = item.uri != null
+                if (seenText || seenImage) return
+            }
             val uri = item.uri
-            val imageMime = desc?.let { d -> (0 until d.mimeTypeCount).map { d.getMimeType(it) }.firstOrNull { it.startsWith("image/") } }
+            val imageMime = if (incog) null else desc?.let { d -> (0 until d.mimeTypeCount).map { d.getMimeType(it) }.firstOrNull { it.startsWith("image/") } }
             if (uri != null && imageMime != null) {
                 lastClipStamp = stamp
                 if (stamp != 0L) dataPrefs().edit().putLong("last_clip_stamp", stamp).apply()
@@ -3304,13 +3322,13 @@ class ComposeKeyboardService : InputMethodService(),
             lastClipStamp = stamp
             removedClipsInSession.remove(text)
             dismissedClipText = null
-            dataPrefs().edit()
+            if (!incog) dataPrefs().edit()
                 .putLong("last_clip_stamp", stamp)
                 .remove("dismissed_clip_text")
                 .apply()
             addClip(text, stamp)
             val entry = text
-            if (!ScriptHost.privateMode) ScriptHost.emit("clipboard", entry)
+            if (!ScriptHost.privateMode && !incog) ScriptHost.emit("clipboard", entry)
         }
     }
 
