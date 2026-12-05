@@ -157,6 +157,8 @@ object ClipStore {
     /** Сохранить в фоне (несколько изменений подряд — одна запись на диск; при удалении — сразу). */
     fun save(context: Context, list: List<String>, immediate: Boolean = false) {
         val app = context.applicationContext
+        // HBSE: в анонимном режиме история живёт только в памяти и на диск не пишется
+        if (KeyboardPrefs.prefs(app).getBoolean("incognito", true)) return
         val snapshot = list.toList()
         synchronized(this) {
             saveJob?.cancel()

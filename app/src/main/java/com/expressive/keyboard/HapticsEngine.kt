@@ -249,8 +249,10 @@ object HapticsEngine {
         playSound(context, s.copy(soundEnabled = true), special)
     }
 
-    private fun playSound(context: Context, s: KeyboardSettings, special: Boolean) {
+    private fun playSound(context: Context, s: KeyboardSettings, special: Boolean, event: String = "keypress.default") {
         if (!s.soundEnabled) return
+        // выбранный звуковой пак (формат LeanType) важнее встроенных звуков
+        if (SoundPacks.active(context) != null && SoundPacks.play(context, event, s.soundVolume)) return
         if (ensurePool(context, s)) {
             val id = poolSounds.getOrElse(if (special) 1 else 0) { 0 }
             if (id != 0 && id in loaded) {
@@ -272,8 +274,8 @@ object HapticsEngine {
         worker.post { runCatching { audio?.playSoundEffect(fx, vol) } }
     }
 
-    fun keyPress(context: Context, view: View?, s: KeyboardSettings, special: Boolean) {
-        playSound(context, s, special)
+    fun keyPress(context: Context, view: View?, s: KeyboardSettings, special: Boolean, event: String = "keypress.default") {
+        playSound(context, s, special, event)
         if (!s.hapticsEnabled) return
         runCatching {
             val v = motor(context)

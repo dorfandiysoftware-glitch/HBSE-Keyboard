@@ -399,7 +399,8 @@ internal fun PluginCard(p: KeyboardPlugin, expanded: Boolean, onExpand: () -> Un
     val exportScript = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/javascript")) { uri ->
         if (uri != null) export(uri, javascript = true)
     }
-    val enabled = PluginRepository.isEnabled(p.id) && p.id !in PluginRepository.disabled
+    val isTrusted = p.builtIn || p.id in PluginRepository.trusted
+    val enabled = isTrusted && PluginRepository.isEnabled(p.id) && p.id !in PluginRepository.disabled
     val spec = remember(p.id, settings.shapeAmount) {
         val presets = ExpressiveShapePreset.decorative
         val pr = presets[(p.id.hashCode() and 0x7fffffff) % presets.size]
@@ -424,6 +425,7 @@ internal fun PluginCard(p: KeyboardPlugin, expanded: Boolean, onExpand: () -> Un
                 }
                 Switch(
                     checked = enabled,
+                    enabled = isTrusted,
                     onCheckedChange = { PluginRepository.setEnabled(context, p.id, it) },
                     thumbContent = if (enabled) {
                         { Icon(Icons.Rounded.Check, null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
@@ -436,6 +438,20 @@ internal fun PluginCard(p: KeyboardPlugin, expanded: Boolean, onExpand: () -> Un
                 exit = shrinkVertically() + fadeOut()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!p.builtIn) {
+                        if (!isTrusted) {
+                            Text(
+                                tr("Плагин не доверенный и не выполняется (изолирован). Скрипт, действия, словари и оформление не работают, пока вы не нажмёте «Доверять». Доверяйте только тем плагинам, которым верите."),
+                                style = MaterialTheme.typography.bodyMedium, color = cs.error
+                            )
+                            Button(onClick = {
+                                PluginRepository.setTrusted(context, p.id, true)
+                                PluginRepository.setEnabled(context, p.id, true)
+                            }) { Text(tr("Доверять")) }
+                        } else {
+                            OutlinedButton(onClick = { PluginRepository.setTrusted(context, p.id, false) }) { Text(tr("Отозвать доверие")) }
+                        }
+                    }
                     if (p.description.isNotBlank()) Text(tr(p.description), style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
                     val perms = p.permissions.filter { it in PluginParser.PERMISSIONS }
                     if (perms.isNotEmpty()) {

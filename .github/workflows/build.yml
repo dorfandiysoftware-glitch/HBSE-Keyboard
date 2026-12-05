@@ -1,4 +1,4 @@
-name: Build APK
+name: Build HBSE APK
 
 on:
   push:
@@ -20,8 +20,30 @@ jobs:
       - name: Android setup
         uses: ./.github/actions/android-setup
 
-      - name: Build Release APK (fast, recommended)
-        continue-on-error: true
+      - name: Release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.HBSE_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.HBSE_KEYSTORE_PASSWORD }}
+        run: |
+          # Постоянный ключ — из секретов репозитория (HBSE_KEYSTORE_B64 + HBSE_KEYSTORE_PASSWORD),
+          # чтобы обновления ставились поверх. Без секретов ключ одноразовый: APK ставится, но обновление потребует переустановки.
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/hbse.jks"
+            PASS="$KEYSTORE_PASS"
+          else
+            echo "::warning::HBSE_KEYSTORE_B64 не задан: релиз подписан одноразовым ключом"
+            PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/hbse.jks" -storepass "$PASS" -keypass "$PASS" \
+              -alias hbse -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=HBSE Keyboard"
+          fi
+          {
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/hbse.jks"
+            echo "RELEASE_STORE_PASSWORD=$PASS"
+            echo "RELEASE_KEY_ALIAS=hbse"
+            echo "RELEASE_KEY_PASSWORD=$PASS"
+          } >> local.properties
+
+      - name: Build Release APK
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Build Debug APK
@@ -31,7 +53,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ExpressiveKeyboard-release-apk
+          name: HBSE-Keyboard-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn
 
@@ -39,6 +61,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ExpressiveKeyboard-debug-apk
+          name: HBSE-Keyboard-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn

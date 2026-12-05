@@ -930,6 +930,26 @@ object PluginRepository {
     @Volatile var variants: Map<String, List<String>> = emptyMap()
         private set
 
+    /** HBSE: сторонние плагины не выполняются, пока пользователь не нажал «Доверять». */
+    var trusted by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    fun isTrusted(p: KeyboardPlugin) = p.builtIn || p.id in trusted
+
+    fun setTrusted(context: Context, id: String, value: Boolean) {
+        val app = context.applicationContext
+        val sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val set = (sp.getStringSet("trusted", emptySet()) ?: emptySet()).toMutableSet()
+        if (value) set += id else set -= id
+        sp.edit().putStringSet("trusted", set).apply()
+        trusted = set
+        if (!value) {
+            if (MediaBridge.isGranted(app, id)) MediaBridge.setGranted(app, id, false)
+            ModScreenGrant.set(app, id, false)
+        }
+        recompute(app)
+    }
+
     @Volatile private var loaded = false
 
     fun ensureLoaded(context: Context) {
@@ -978,13 +998,14 @@ object PluginRepository {
         }
         if (changed) edit.putStringSet("disabled", dis).apply()
         disabled = dis
+        trusted = sp.getStringSet("trusted", emptySet())?.toSet() ?: emptySet()
         plugins = list
         errors = errs
         recompute(app)
     }
 
     private fun recompute(context: Context) {
-        val act = plugins.filter { it.id !in disabled }
+        val act = plugins.filter { it.id !in disabled && isTrusted(it) }
         active = act
         Languages.extra = act.flatMap { it.languages }
         val words = HashMap<String, MutableList<String>>()
@@ -1178,6 +1199,10 @@ object PluginRepository {
             throw failure
         }
         if (!archive) PluginArchive.clear(app, plugin.id)
+        // новая или обновлённая версия всегда недоверенная до явного подтверждения
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { sp ->
+            sp.edit().putStringSet("trusted", (sp.getStringSet("trusted", emptySet()) ?: emptySet()) - plugin.id).apply()
+        }
         if (settingsLayoutOwner == plugin.id) setSettingsLayoutOwner(app, null)
         if (toolbarLayoutOwner == plugin.id) setToolbarLayoutOwner(app, null)
         if (MediaBridge.isGranted(app, plugin.id)) MediaBridge.setGranted(app, plugin.id, false)
@@ -1191,6 +1216,9 @@ object PluginRepository {
     fun delete(context: Context, id: String) {
         val app = context.applicationContext
         File(File(app.filesDir, DIR), "$id.json").delete()
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { sp ->
+            sp.edit().putStringSet("trusted", (sp.getStringSet("trusted", emptySet()) ?: emptySet()) - id).apply()
+        }
         UserPictures.clearAll(app, id)
         PluginArchive.clear(app, id)
         setLinkSource(app, id, null)

@@ -308,6 +308,34 @@ object UserLayouts {
         return i == recorded.size
     }
 
+    /** Свои ширины клавиш хранятся рядом с порядком, под ключом «w:<раскладка>»: список «клавиша<TAB>ширина». */
+    const val WEIGHTS = "w:"
+    const val MIN_WEIGHT = 0.4f
+    const val MAX_WEIGHT = 3.5f
+
+    fun applyWeights(rows: List<KeyRow>, saved: List<String>?): List<KeyRow> {
+        if (saved.isNullOrEmpty()) return rows
+        val map = HashMap<String, Float>()
+        for (s in saved) {
+            val i = s.lastIndexOf('\t')
+            if (i <= 0) continue
+            val w = s.substring(i + 1).toFloatOrNull() ?: continue
+            map[s.substring(0, i)] = w.coerceIn(MIN_WEIGHT, MAX_WEIGHT)
+        }
+        if (map.isEmpty()) return rows
+        return rows.map { r ->
+            KeyRow(r.keys.map { k -> if (k.type == KeyType.SPACER) k else map[token(k)]?.let { k.copy(weight = it) } ?: k }, r.heightWeight)
+        }
+    }
+
+    /** Новый список ширин: клавиша [k] получает ширину [w]; null — вернуть обычную. */
+    fun withWeight(saved: List<String>?, k: KeyModel, w: Float?): List<String>? {
+        val t = token(k)
+        val next = saved.orEmpty().filter { !it.startsWith(t + "\t") }.toMutableList()
+        if (w != null) next += t + "\t" + w.coerceIn(MIN_WEIGHT, MAX_WEIGHT)
+        return next.takeIf { it.isNotEmpty() }
+    }
+
     fun save(context: Context, current: Map<String, List<String>>, id: String, order: List<String>?) {
         val next = current.toMutableMap()
         if (order == null) next.remove(id) else next[id] = order
@@ -525,16 +553,36 @@ internal fun LayoutEditorPage(settings: KeyboardSettings) {
                 )
             }
         }
+        if (pickedSlot != null) {
+            val wKey = UserLayouts.WEIGHTS + pickedSlot.section
+            val cur = pickedSlot.key.weight
+            fun resize(w: Float?) {
+                UserLayouts.save(context, user, wKey, UserLayouts.withWeight(user[wKey], pickedSlot.key, w))
+            }
+            ActionItem(
+                Icons.Rounded.AddCircleOutline, tr("Шире (сейчас {0})", "%.1f".format(cur)),
+                tr("Клавиша займёт больше места в ряду, соседние сузятся"),
+                onClick = { resize(cur + 0.2f) }
+            )
+            ActionItem(
+                Icons.Rounded.RemoveCircleOutline, tr("Уже"),
+                tr("Клавиша станет уже, соседние расширятся"),
+                onClick = { resize(cur - 0.2f) }
+            )
+            if (user[wKey]?.any { it.startsWith(UserLayouts.token(pickedSlot.key) + "\t") } == true) {
+                ActionItem(Icons.Rounded.RestartAlt, tr("Обычная ширина"), null, onClick = { resize(null) })
+            }
+        }
         ActionItem(
             Icons.Rounded.AddCircleOutline,
             if (pickedSlot != null) tr("Добавить клавишу после «{0}»", keyTitle(pickedSlot.key, lang)) else tr("Добавить клавишу"),
             tr("Новая клавиша с любым символом, словом или смайлом. Её можно перетащить на любое место"),
             onClick = { adding = pickedSlot?.let { it.section to it.row } ?: (id to 0) }
         )
-        if (user.containsKey(id) || (hasNumbers && user.containsKey(UserLayouts.NUMBERS))) {
+        if (user.containsKey(id) || user.containsKey(UserLayouts.WEIGHTS + id) || (hasNumbers && (user.containsKey(UserLayouts.NUMBERS) || user.containsKey(UserLayouts.WEIGHTS + UserLayouts.NUMBERS)))) {
             ActionItem(Icons.Rounded.RestartAlt, "Вернуть как было", "Только для этой раскладки", onClick = {
-                var next = user - id
-                if (hasNumbers) next = next - UserLayouts.NUMBERS
+                var next = user - id - (UserLayouts.WEIGHTS + id)
+                if (hasNumbers) next = next - UserLayouts.NUMBERS - (UserLayouts.WEIGHTS + UserLayouts.NUMBERS)
                 UserLayouts.save(context, next, id, null)
                 selected = null
             })

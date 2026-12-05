@@ -307,7 +307,7 @@ data class KeyboardSettings(
     val classicSettingsUi: Boolean = false,
     val showKeyboardPreview: Boolean = false,
     /** Новые скриншоты сами попадают в буфер (нужен доступ к фото). */
-    val clipScreenshots: Boolean = true,
+    val clipScreenshots: Boolean = false,
     val soundVolume: Float = 0.6f,
     val giphyKey: String = "",
     /** Свой ключ KLIPY (бесплатный, замена Tenor). */
@@ -341,7 +341,7 @@ data class KeyboardSettings(
     /** Звук нажатия: SYSTEM | SOFT | BUBBLE | WOOD | MECHANICAL | GLASS | CUSTOM (см. KeySoundStyle). */
     val soundStyle: String = "SYSTEM",
     val autoPair: Boolean = false,                // ( → () и курсор внутрь
-    val incognito: Boolean = false,               // не учить слова и не запоминать буфер
+    val incognito: Boolean = true,                // HBSE: по умолчанию включён. Не учить слова и не запоминать буфер
     // --- оформление из плагина ---
     val skinPlugin: String = "",
     /** Настройки тем: JSON { "id темы": { "id настройки": значение } }. */
@@ -351,8 +351,8 @@ data class KeyboardSettings(
     val autoCorrectStrength: String = "NORMAL",   // SAFE — только уверенные исправления | NORMAL — как Gboard
     val dictAutoDownload: Boolean = true,         // скачивать словарь языка при включении
     val punctuationKeys: Boolean = true,          // «,» и «.» по бокам пробела, как в Gboard
-    val spaceLeftKey: String = "",                // своя клавиша слева от пробела на буквах: "" — нет
-    val spaceRightKey: String = "",               // …и справа
+    val spaceLeftKey: String = ",",               // своя клавиша слева от пробела на буквах: "" — нет
+    val spaceRightKey: String = ".",               // …и справа
     val systemSpellcheck: Boolean = true,         // спрашивать системную проверку правописания (Gboard, Samsung)
     val smartPunctuation: Boolean = true,         // «слово ,» → «слово,»
     /** Пробел сам ставится после запятой, «!», «?», «;» и «:» за словом. */
@@ -657,7 +657,7 @@ object KeyboardPrefs {
             clipboardHideOnType = p.getBoolean("clipboard_hide_on_type", false),
             classicSettingsUi = p.getBoolean("classic_settings_ui", false),
             showKeyboardPreview = p.getBoolean("show_keyboard_preview", false),
-            clipScreenshots = p.getBoolean("clip_screenshots", true),
+            clipScreenshots = p.getBoolean("clip_screenshots", false),
             soundVolume = p.getFloat("sound_volume", 0.6f).coerceIn(0.05f, 1f),
             giphyKey = SecretBox.decrypt(p.getString("giphy_key", "") ?: ""),
             klipyKey = SecretBox.decrypt(p.getString("klipy_key", "") ?: ""),
@@ -684,15 +684,15 @@ object KeyboardPrefs {
             soundStyle = p.getString("sound_style", null)
                 ?: if (p.getLong("custom_sound_version", 0L) != 0L) "CUSTOM" else "SYSTEM",
             autoPair = p.getBoolean("auto_pair", false),
-            incognito = p.getBoolean("incognito", false),
+            incognito = p.getBoolean("incognito", true),
             skinPlugin = p.getString("skin_plugin", "") ?: "",
             skinOptions = p.getString("skin_options", "") ?: "",
             languages = p.getString("languages", "ru,en")?.ifBlank { "ru,en" } ?: "ru,en",
             autoCorrectStrength = p.getString("auto_correct_strength", "NORMAL") ?: "NORMAL",
             dictAutoDownload = p.getBoolean("dict_auto_download", true),
             punctuationKeys = p.getBoolean("punctuation_keys", true),
-            spaceLeftKey = p.getString("space_left_key", "") ?: "",
-            spaceRightKey = p.getString("space_right_key", "") ?: "",
+            spaceLeftKey = p.getString("space_left_key", ",") ?: "",
+            spaceRightKey = p.getString("space_right_key", ".") ?: "",
             systemSpellcheck = p.getBoolean("system_spellcheck", true),
             smartPunctuation = p.getBoolean("smart_punctuation", true),
             autoSpacePunct = p.getBoolean("auto_space_punct", true),

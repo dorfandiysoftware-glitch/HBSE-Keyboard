@@ -462,15 +462,17 @@ object KeyboardLayouts {
                 saved.map { if (it == oldShift) Languages.PERSIAN_HALF_SPACE_LABEL else it }
             } else saved
         }
+        val uid = userLayoutId(lang, page)
+        val wMain = user[UserLayouts.WEIGHTS + uid]
         return when (page) {
-            1 -> UserLayouts.apply(custom ?: symbols1For(lang), order, bottom("ABC", lang.spaceLabel, false, globe, emoji, punct, languages))
-            2 -> UserLayouts.apply(custom ?: symbols2, order, bottom("ABC", lang.spaceLabel, false, globe, emoji, punct, languages))
+            1 -> UserLayouts.applyWeights(UserLayouts.apply(custom ?: symbols1For(lang), order, bottom("ABC", lang.spaceLabel, false, globe, emoji, punct, languages)), wMain)
+            2 -> UserLayouts.applyWeights(UserLayouts.apply(custom ?: symbols2, order, bottom("ABC", lang.spaceLabel, false, globe, emoji, punct, languages)), wMain)
             else -> {
-                val base = UserLayouts.apply(
+                val base = UserLayouts.applyWeights(UserLayouts.apply(
                     custom ?: lettersFor(lang), order,
                     bottom("?123", lang.spaceLabel, true, globe, emoji, punct, languages, leftSlot, rightSlot)
-                )
-                val rows = if (withNumbers) UserLayouts.apply(listOf(numberRow), user[UserLayouts.NUMBERS]) + base else base
+                ), wMain)
+                val rows = if (withNumbers) UserLayouts.applyWeights(UserLayouts.apply(listOf(numberRow), user[UserLayouts.NUMBERS]), user[UserLayouts.WEIGHTS + UserLayouts.NUMBERS]) + base else base
                 if (lang.composer == Composer.ETHIOPIC) withEthiopicPunct(rows) else rows
             }
         }

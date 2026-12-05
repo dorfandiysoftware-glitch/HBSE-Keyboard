@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Свои ИИ-сервисы (Ollama, LM Studio) часто работают в домашней сети по http без сертификата.
-     Все встроенные адреса клавиатуры — https; открытый http бывает только по адресу, который ввёл сам пользователь. -->
+<!-- HBSE: открытый http запрещён полностью; пользовательские системные сертификаты не доверяются. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

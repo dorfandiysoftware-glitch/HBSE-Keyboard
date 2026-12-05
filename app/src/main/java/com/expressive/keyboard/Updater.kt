@@ -61,7 +61,7 @@ object Updater {
         private set
     private var autoChecked = false
 
-    fun autoEnabled(context: Context): Boolean = KeyboardPrefs.prefs(context).getBoolean(PREF_AUTO, true)
+    fun autoEnabled(context: Context): Boolean = false // HBSE: самообновление отключено
     fun setAuto(context: Context, on: Boolean) = KeyboardPrefs.edit(context) { putBoolean(PREF_AUTO, on) }
 
     fun currentVersion(context: Context): String =
@@ -88,6 +88,8 @@ object Updater {
     }
 
     suspend fun check(context: Context, quiet: Boolean = false) {
+        // HBSE: никаких запросов к GitHub за обновлениями — обновляйте из своего репозитория
+        if (true) return
         if (checking) return
         checking = true
         error = null
@@ -154,6 +156,7 @@ object Updater {
 
     /** Скачать APK и открыть установку. Без разрешения «Установка неизвестных приложений» — сначала просим его. */
     suspend fun downloadAndInstall(context: Context, info: UpdateInfo) {
+        if (true) return // HBSE: установка обновлений из приложения отключена
         if (progress != null) return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             error = tr("Разрешите установку обновлений и нажмите ещё раз")

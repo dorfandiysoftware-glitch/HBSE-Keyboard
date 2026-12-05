@@ -1,3 +1,15 @@
+# HBSE Keyboard (HardenedButStillExpressive)
+
+Жёстко ужатый форк [Expressive Keyboard](https://github.com/kotlalipopus/Expressive-Keyboard) (MIT).
+
+- Анонимный режим включён по умолчанию (буфер — только в памяти, словарь не учится).
+- Сторонние плагины **изолированы**: не выполняются, пока вы не нажмёте «Доверять» в разделе плагинов. Любое обновление плагина снова делает его недоверенным.
+- Убраны: самообновление, установка пакетов, доступ к медиа/скриншотам, cleartext-трафик, системный бэкап. `INTERNET` оставлен для загрузки плагинов по ссылке.
+- Звуковые паки в формате LeanType (`pack.json` + аудио, .zip): Настройки → Звук → «Добавить звуковой пак».
+- applicationId: `com.hbse.keyboard` (ставится рядом с оригиналом).
+
+---
+
 # Expressive Keyboard
 
 An Android keyboard built with Kotlin, Jetpack Compose and the Material 3 Expressive components
