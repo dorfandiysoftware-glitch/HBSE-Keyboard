@@ -351,8 +351,8 @@ data class KeyboardSettings(
     val autoCorrectStrength: String = "NORMAL",   // SAFE — только уверенные исправления | NORMAL — как Gboard
     val dictAutoDownload: Boolean = true,         // скачивать словарь языка при включении
     val punctuationKeys: Boolean = true,          // «,» и «.» по бокам пробела, как в Gboard
-    val spaceLeftKey: String = "",                // своя клавиша слева от пробела на буквах: "" — нет
-    val spaceRightKey: String = "",               // …и справа
+    val spaceLeftKey: String = ",",               // своя клавиша слева от пробела на буквах: "" — нет
+    val spaceRightKey: String = ".",               // …и справа
     val systemSpellcheck: Boolean = true,         // спрашивать системную проверку правописания (Gboard, Samsung)
     val smartPunctuation: Boolean = true,         // «слово ,» → «слово,»
     /** Пробел сам ставится после запятой, «!», «?», «;» и «:» за словом. */
@@ -691,8 +691,8 @@ object KeyboardPrefs {
             autoCorrectStrength = p.getString("auto_correct_strength", "NORMAL") ?: "NORMAL",
             dictAutoDownload = p.getBoolean("dict_auto_download", true),
             punctuationKeys = p.getBoolean("punctuation_keys", true),
-            spaceLeftKey = p.getString("space_left_key", "") ?: "",
-            spaceRightKey = p.getString("space_right_key", "") ?: "",
+            spaceLeftKey = p.getString("space_left_key", ",") ?: "",
+            spaceRightKey = p.getString("space_right_key", ".") ?: "",
             systemSpellcheck = p.getBoolean("system_spellcheck", true),
             smartPunctuation = p.getBoolean("smart_punctuation", true),
             autoSpacePunct = p.getBoolean("auto_space_punct", true),
