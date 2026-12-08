@@ -1336,6 +1336,8 @@ internal val EN_STRINGS: Map<String, String> = hashMapOf(
     "Всегда" to "Forever",
     "Сколько записей" to "How many items",
     "Скриншоты в буфер" to "Screenshots to clipboard",
+    "Чистить ссылки от трекеров" to "Clean tracking from links",
+    "Скопированная ссылка попадает в буфер клавиатуры без utm, fbclid, igsh и подобных параметров" to "A copied link reaches the keyboard clipboard without utm, fbclid, igsh and similar parameters",
     "Нужен доступ к фото — нажмите, чтобы разрешить" to "Needs photo access — tap to allow",
     "Новый скриншот сразу появляется в буфере и предлагается вставить" to "A new screenshot appears in the clipboard right away and is offered for pasting",
     "Акцентный цвет и цвета клавиш" to "Accent color and key colors",
