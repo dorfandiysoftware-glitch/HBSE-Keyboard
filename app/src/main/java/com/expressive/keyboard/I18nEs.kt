@@ -1246,6 +1246,8 @@ internal val ES_STRINGS: Map<String, String> = hashMapOf(
     "Всегда" to "Siempre",
     "Сколько записей" to "Cuántos elementos",
     "Скриншоты в буфер" to "Capturas al portapapeles",
+    "Чистить ссылки от трекеров" to "Limpiar rastreadores de los enlaces",
+    "Скопированная ссылка попадает в буфер клавиатуры без utm, fbclid, igsh и подобных параметров" to "El enlace copiado llega al portapapeles del teclado sin utm, fbclid, igsh ni parámetros similares",
     "Нужен доступ к фото — нажмите, чтобы разрешить" to "Requiere acceso a fotos: toca para permitir",
     "Новый скриншот сразу появляется в буфере и предлагается вставить" to "Una captura nueva aparece enseguida en el portapapeles y se ofrece para pegar",
     "Акцентный цвет и цвета клавиш" to "Color de acento y colores de teclas",

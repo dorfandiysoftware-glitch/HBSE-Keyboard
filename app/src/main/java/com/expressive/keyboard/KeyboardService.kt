@@ -3268,6 +3268,8 @@ class ComposeKeyboardService : InputMethodService(),
         schedulePanelPredictions()
     }
 
+    private fun tidyClip(text: String): String = if (settings.cleanUrls) UrlCleaner.clean(text) else text
+
     private fun syncClipboard() {
         val s = settings
         // HBSE: в анонимном режиме буфер показывается, но только текст и только в памяти (см. ClipStore.save)
@@ -3298,7 +3300,7 @@ class ComposeKeyboardService : InputMethodService(),
             // (история пуста/очищена/запись не сохранилась) — и буфер навсегда оставался пустым.
             // Теперь пропускаем только то, что уже есть в списке или что пользователь сам убрал.
             if (stamp != 0L && stamp == lastClipStamp) {
-                val seenText = item.uri == null && item.coerceToText(this)?.toString()?.trim().orEmpty().let { t ->
+                val seenText = item.uri == null && tidyClip(item.coerceToText(this)?.toString()?.trim().orEmpty()).let { t ->
                     t.isEmpty() || t in kb.clipboard || t in kb.pinnedClips || t == dismissedClipText
                 }
                 val seenImage = item.uri != null
@@ -3315,7 +3317,8 @@ class ComposeKeyboardService : InputMethodService(),
                 }
                 return
             }
-            val text = item.coerceToText(this)?.toString()?.trim()
+            // HBSE: ссылки чистятся от трекеров, в историю попадает уже чистая версия
+            val text = item.coerceToText(this)?.toString()?.trim()?.let { tidyClip(it) }
             // пока клавиатура скрыта, система может отдать пустую запись — перечитаем, когда она появится
             if (text.isNullOrEmpty()) return
             if (stamp == 0L && (kb.clipboard.firstOrNull() == text || dismissedClipText == text)) return

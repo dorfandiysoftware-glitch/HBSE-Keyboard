@@ -505,6 +505,11 @@ internal fun TypingPage(settings: KeyboardSettings, part: SettingsPage) {
                     onCommit = { v -> KeyboardPrefs.edit(context) { putInt("clipboard_size", v.roundToInt()) } }
                 )
                 ScreenshotClipItem(settings)
+                ToggleItem(
+                    Icons.Rounded.CleaningServices, "Чистить ссылки от трекеров",
+                    "Скопированная ссылка попадает в буфер клавиатуры без utm, fbclid, igsh и подобных параметров",
+                    settings.cleanUrls
+                ) { on -> KeyboardPrefs.edit(context) { putBoolean("clean_urls", on) } }
             }
         }
     }

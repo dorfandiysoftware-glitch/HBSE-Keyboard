@@ -43,6 +43,9 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=$PASS"
           } >> local.properties
 
+      - name: Unit tests (URL cleaner)
+        run: ./gradlew testDebugUnitTest --tests 'com.expressive.keyboard.UrlCleanerTest' --stacktrace
+
       - name: Build Release APK
         run: ./gradlew assembleRelease --stacktrace
 
